@@ -55,6 +55,27 @@ Then in ERPNext:
 5. Open **WhatsApp Hub** → *Link New Account* → scan the QR (Phone → Settings → Linked devices → Link a device).
 6. Notification → Channel = **WhatsApp**.
 
+## Gateway won't start / "Connection refused" on port 3100
+
+If ERPNext says *Gateway unreachable ... Connection refused* and `pm2 status` shows the restart count (↺) climbing,
+check `pm2 logs wa-gateway --lines 40 --nostream`. `API_SECRET is required` means PM2 lost the secret.
+Start it again with a fresh secret:
+
+```bash
+cd ~/frappe-bench/apps/whatsapp_hub/gateway
+NEW=$(openssl rand -hex 32); echo $NEW        # copy this value
+pm2 delete wa-gateway
+API_SECRET=$NEW PORT=3100 HOST=127.0.0.1 pm2 start server.js --name wa-gateway
+pm2 save
+curl -H "x-api-secret: $NEW" http://127.0.0.1:3100/health
+```
+
+The last command should print `{"ok":true,...}`. Then **straight away** paste the same value into
+**WhatsApp Settings -> API Secret**, save, click *Test Gateway*, and scan the QR again if an account shows Disconnected.
+Until both sides hold the same secret, sends fail and gateway callbacks are rejected; retry any messages left
+*Failed* in **WhatsApp Message Log** afterwards.
+`pm2 save` keeps the secret across restarts; run `pm2 startup` once so it also survives a reboot.
+
 ## Day-to-day gateway commands
 
 ```bash
@@ -69,7 +90,7 @@ Without PM2 (foreground test, more logging):
 
 ```bash
 cd ~/frappe-bench/apps/whatsapp_hub/gateway
-LOG_LEVEL=info API_SECRET=<secret> node server.js #jcdYfJTxlDUkIm7UBo1Ulka/egR4GUQBU4MSlwDeLfk=
+LOG_LEVEL=info API_SECRET=<secret> node server.js
 curl -H "x-api-secret: <secret>" http://127.0.0.1:3100/health    # {"ok":true,"sessions":0}
 ```
 
