@@ -70,8 +70,10 @@ pm2 save
 curl -H "x-api-secret: $NEW" http://127.0.0.1:3100/health
 ```
 
-The last command should print `{"ok":true,...}`. Then paste the same value into **WhatsApp Settings -> API Secret**,
-save, click *Test Gateway*, and scan the QR again if an account shows Disconnected.
+The last command should print `{"ok":true,...}`. Then **straight away** paste the same value into
+**WhatsApp Settings -> API Secret**, save, click *Test Gateway*, and scan the QR again if an account shows Disconnected.
+Until both sides hold the same secret, sends fail and gateway callbacks are rejected; retry any messages left
+*Failed* in **WhatsApp Message Log** afterwards.
 `pm2 save` keeps the secret across restarts; run `pm2 startup` once so it also survives a reboot.
 
 ## Day-to-day gateway commands
